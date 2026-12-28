@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Сектор 7 · Как ветеран вернул Ф3</title>
+  <style>
+    @font-face{font-family:Exo;src:url(./exo-2-cyrillic.woff2);font-weight:100 900;unicode-range:U+0400-04FF}
+    @font-face{font-family:Exo;src:url(./exo-2-latin.woff2);font-weight:100 900}
+    *{box-sizing:border-box}
+    body{margin:0;background:#111c29;color:#fbfcff;font:600 16px Exo,system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    main{position:relative;flex:1;overflow:hidden}
+    iframe{width:100%;height:100%;border:0;pointer-events:none;display:block}
+    #labels{position:absolute;inset:0;pointer-events:none}
+    #labels span{position:absolute;transform:translate(-50%,0);font-weight:850;color:white;padding:3px 7px;font-size:13px;white-space:nowrap;background:#132130e8;border-radius:5px;border-top:2px solid #ffca62}
+    #labels .chief{transform:translate(-50%,-100%);border:1px solid #ffc451;color:#ffd162;font-size:15px}
+    #loading{position:absolute;inset:0;background:#132130;display:grid;place-items:center;color:#fbc353;padding:18px;text-align:center}
+    #loading[hidden]{display:none}
+    #bar{height:4px;background:#374452}
+    #progress{height:100%;background:#ffc347}
+    footer{display:flex;align-items:center;gap:18px;padding:14px 21px;min-height:102px;background:linear-gradient(100deg,#1b2b3c,#101a27)}
+    article{flex:1}
+    #speaker{letter-spacing:1.3px;font-size:12px;color:#ffc64f;text-transform:uppercase;font-weight:850;display:block;margin-bottom:6px}
+    #story{line-height:1.25;font-size:clamp(15px,1.2vw,19px)}
+    nav{display:flex;align-items:center;gap:6px}
+    button{border:1px solid #42566e;background:#223346;color:#f8fafc;border-radius:6px;cursor:pointer;padding:0 11px;height:40px;font:720 14px Exo,system-ui}
+    button:hover{background:#374b61}
+    button[aria-pressed=true],#toggle{color:#192432;background:#ffc64f;border-color:#ffdb79}
+    #toggle{min-width:95px}
+    #speed{min-width:60px}
+    @media(max-width:960px){footer{flex-direction:column;gap:7px;padding:9px 14px;min-height:124px}article{width:100%}#story{font-size:14px}button{padding:0 7px;height:34px}}
+  </style>
+</head>
+<body>
+  <main>
+    <iframe id="game" title="Матч двух ИИ на Медном разломе" tabindex="-1"></iframe>
+    <div id="labels"></div>
+    <div id="loading">Загружаем бой за Ф3…</div>
+  </main>
+  <div id="bar"><div id="progress"></div></div>
+  <footer>
+    <article><span id="speaker">Медный разлом · Ф3</span><div id="story"></div></article>
+    <nav>
+      <button data-tick="6060">Сбор группы</button>
+      <button data-tick="6550">Потеря Ф3</button>
+      <button data-tick="6646">Контратака</button>
+      <button id="speed">1×</button>
+      <button id="toggle">Пауза</button>
+    </nav>
+  </footer>
+  <script type="module" src="./initiative.js"></script>
+</body>
+</html>

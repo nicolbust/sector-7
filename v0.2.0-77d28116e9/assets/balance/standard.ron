@@ -1,0 +1,14 @@
+(
+ base_hp:16500, factory_hp:880, workshop_hp:528,
+ capture_ticks:60, speed_percent:(100,110,115), reserve_ticks:100,
+ // hp, movement in cells per second, production time, weapon stats in ticks and cells
+ units:(
+ (hp:160,speed:2.16,seconds:22,range:8.,cooldown:15,damage:(7,2,0),flight:2,radius:0.),
+ (hp:184,speed:1.96,seconds:30,range:7.,cooldown:53,damage:(24,22,44),flight:15,radius:2.4),
+ (hp:136,speed:1.8,seconds:35,range:11.,cooldown:45,damage:(10,62,23),flight:8,radius:0.),
+ (hp:416,speed:3.68,seconds:34,range:9.,cooldown:7,damage:(9,3,0),flight:2,radius:0.),
+ (hp:864,speed:1.48,seconds:52,range:13.,cooldown:57,damage:(34,52,88),flight:7,radius:1.8),
+ (hp:112,speed:2.08,seconds:35,range:14.,cooldown:38,damage:(21,1,0),flight:2,radius:0.),
+ (hp:540,speed:0.,seconds:0,range:10.,cooldown:32,damage:(23,38,0),flight:5,radius:0.),
+ ),
+)
