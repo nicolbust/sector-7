@@ -11,6 +11,19 @@ export function interpolate(u, t) {
   return [mix(u.prev[0], u.pos[0], t), mix(u.prev[1], u.pos[1], t)];
 }
 
+export async function requestAdapter(gpu = navigator.gpu) {
+  if (!gpu) return null;
+  for (const options of [undefined, { featureLevel: 'compatibility' }]) {
+    try {
+      const adapter = await gpu.requestAdapter(options);
+      if (adapter) return adapter;
+    } catch {
+      // A failed request for one feature level need not rule out the other.
+    }
+  }
+  return null;
+}
+
 export class Camera {
   constructor(map, campaign) {
     this.size = map.size;
@@ -93,10 +106,7 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
   const errors = (await vsModule.getCompilationInfo()).messages.filter((m) => m.type === 'error');
   if (errors.length) throw Error(errors.map((e) => e.lineNum + ' ' + e.message).join('\n'));
   const frameLayout = device.createBindGroupLayout({
-    entries: [
-      { binding: 0, visibility: 3, buffer: {} },
-      { binding: 1, visibility: 1, buffer: { type: 'read-only-storage' } },
-    ],
+    entries: [{ binding: 0, visibility: 3, buffer: {} }],
   });
   const textureLayout = device.createBindGroupLayout({
     entries: [
@@ -111,6 +121,25 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
     color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
   };
+  const meshLayout = {
+    arrayStride: 52,
+    attributes: [0, 12, 24, 36].map((offset, shaderLocation) => ({
+      shaderLocation,
+      offset,
+      format: shaderLocation === 3 ? 'float32x4' : 'float32x3',
+    })),
+  };
+  // Compatibility devices may expose zero vertex-stage storage bindings.
+  // Feed the same packed matrix columns and parameters to all three vertex shaders.
+  const instanceLayout = {
+    arrayStride: 80,
+    stepMode: 'instance',
+    attributes: [0, 16, 32, 48, 64].map((offset, i) => ({
+      shaderLocation: i + 4,
+      offset,
+      format: 'float32x4',
+    })),
+  };
   const createPipeline = (shadow, count = 1, transparent = false) =>
     device.createRenderPipelineAsync({
       multisample: { count },
@@ -120,18 +149,7 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
       vertex: {
         module: vsModule,
         entryPoint: transparent ? 'spriteVs' : shadow ? 'depth' : 'vs',
-        buffers: transparent
-          ? []
-          : [
-              {
-                arrayStride: 52,
-                attributes: [0, 12, 24, 36].map((offset, shaderLocation) => ({
-                  shaderLocation,
-                  offset,
-                  format: shaderLocation === 3 ? 'float32x4' : 'float32x3',
-                })),
-              },
-            ],
+        buffers: transparent ? [instanceLayout] : [instanceLayout, meshLayout],
       },
       fragment: shadow
         ? undefined
@@ -216,19 +234,18 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
   const uniforms = new Float32Array(40 + 4 * 4);
   const lights = uniforms.subarray(40);
   const frame = buffer(uniforms.byteLength, GPUBufferUsage.UNIFORM);
+  const binding = device.createBindGroup({
+    layout: frameLayout,
+    entries: [{ binding: 0, resource: { buffer: frame } }],
+  });
   let capacity = 1024,
     objects,
-    binding,
     packed;
   function resizeBuffer(n) {
     capacity = n;
     packed = new Float32Array(n * 20);
     objects?.destroy();
-    objects = buffer(n * 80, GPUBufferUsage.STORAGE);
-    binding = device.createBindGroup({
-      layout: frameLayout,
-      entries: [frame, objects].map((buffer, binding) => ({ binding, resource: { buffer } })),
-    });
+    objects = buffer(packed.byteLength, GPUBufferUsage.VERTEX);
   }
   resizeBuffer(capacity);
   const color = device.createTexture({
@@ -240,14 +257,14 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
     land.tex.width,
     land.tex.height,
   ]);
-  const depth = (w, h, sampleCount = 1) =>
+  const depth = (w, h, sampleCount, usage = 0) =>
     device.createTexture({
       size: [w, h],
       sampleCount,
       format: 'depth24plus',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | usage,
     });
-  const shadow = depth(2048, 2048);
+  const shadow = depth(2048, 2048, 1, GPUTextureUsage.TEXTURE_BINDING);
   const textures = device.createBindGroup({
     layout: textureLayout,
     entries: [
@@ -280,7 +297,12 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
   function draw(s, alpha, dt, selected, fx, events, cheap = false) {
     if (!hasViewport()) return;
     const hd = fx && !cheap && detail.frame(dt);
-    const dpr = Math.min(1.5, devicePixelRatio, Math.sqrt(3500000 / (innerWidth * innerHeight)));
+    const dpr = Math.min(
+      1.5,
+      devicePixelRatio,
+      Math.sqrt(3500000 / (innerWidth * innerHeight)),
+      device.limits.maxTextureDimension2D / Math.max(innerWidth, innerHeight),
+    );
     const w = Math.max(1, Math.round(innerWidth * dpr)),
       h = Math.max(1, Math.round(innerHeight * dpr));
     const samples = fx ? 4 : 1;
@@ -437,7 +459,7 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
                 view: smooth?.createView() ?? surface,
                 resolveTarget: smooth ? surface : undefined,
                 loadOp: 'clear',
-                storeOp: 'store',
+                storeOp: smooth ? 'discard' : 'store',
                 clearValue: [0.12, 0.09, 0.06, 1],
               },
             ],
@@ -445,10 +467,11 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
           view: (shadowPass ? shadow : depthTex).createView(),
           depthClearValue: 1,
           depthLoadOp: 'clear',
-          depthStoreOp: 'store',
+          depthStoreOp: shadowPass ? 'store' : 'discard',
         },
       });
       p.setPipeline(shadowPass ? shadePipeline : fx ? msaa : pipeline);
+      p.setVertexBuffer(0, objects);
       p.setBindGroup(0, binding);
       if (!shadowPass) p.setBindGroup(1, textures);
       for (const d of draws) {
@@ -458,7 +481,7 @@ export async function renderer(canvas, gpu, config, glb, code, onFault, onDetail
           p.draw(6, d.count, 0, d.first);
           continue;
         }
-        p.setVertexBuffer(0, d.vb);
+        p.setVertexBuffer(1, d.vb);
         p.setIndexBuffer(d.ib, 'uint32');
         p.drawIndexed(d.length, d.count, 0, 0, d.first);
       }

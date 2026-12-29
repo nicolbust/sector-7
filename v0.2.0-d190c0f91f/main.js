@@ -1,8 +1,10 @@
-import { hasViewport, renderer } from './render.js';
+import { hasViewport, renderer, requestAdapter } from './render.js';
+import { touchUI, initTablet, fullscreenButtons, battleFullscreen } from './tablet.js';
 import { Hud } from './hud.js';
 import { audio } from './audio.js';
 import { available, briefing, campaignLabel, complete, finale, frameDeployment, objective, outcome, togglePlan } from './campaign.js';
 import { skirmish } from './skirmish.js';
+import { matchStats } from './match-stats.js';
 import { PerformancePanel } from './perf.js';
 import { GameError, language, languages, message, setLanguage, t } from './i18n.js';
 
@@ -14,6 +16,7 @@ const canvas = $('field'),
   status = $('status');
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
+const analytics = matchStats();
 const matchSeed = testing && query.has('seed') ? Number(query.get('seed')) >>> 0 : 55;
 const replay = testing && query.has('replay');
 if (replay) setLanguage('ru', false);
@@ -91,7 +94,7 @@ function updateTitle() {
 }
 function showStatus(key, ...args) {
   currentStatus = [key, ...args];
-  status.textContent = key ? message(t.status, key, ...args) : '';
+  status.textContent = key === 'noGpu' && touchUI() ? t.touch.noGpu : key ? message(t.status, key, ...args) : '';
   start.disabled = $('campaign').disabled = $('guide').disabled = phase === 'loading';
   start.textContent = start.disabled ? t.loading : key && !retryMission ? t.retry : t.start;
   start.title = t.briefing;
@@ -130,11 +133,12 @@ function localize() {
   }
   updateTitle();
   showStatus(...currentStatus);
-  tooltip('help', t.help);
+  fullscreenButtons();
+  tooltip('help', touchUI() ? t.guide : t.help);
   campaignLabel();
   musicButtons();
   graphicsButtons();
-  tooltip('pause', t.pause);
+  tooltip('pause', touchUI() ? t.paused : t.pause);
   tooltip('radar', t.pan);
   if (modal.open) dialog(modal.dataset.view);
   if (hud?.state) {
@@ -157,7 +161,8 @@ function dialog(view) {
       '<p>' +
       (mission ? t.story.chapters[mission - 1].goal : t.manual) +
       '</p><dl>' +
-      t.controls.map(([key, hint]) => `<dt>${key}</dt><dd>${hint}</dd>`).join('') +
+      (touchUI() ? t.touch.controls : t.controls)
+        .map(([key, hint]) => `<dt>${key}</dt><dd>${hint}</dd>`).join('') +
       '</dl>';
   } else if (view === 'result') {
     outcome(mission, state, matchLabel());
@@ -241,6 +246,8 @@ function resume() {
   }
 }
 function exit(key, ...args) {
+  if (key) analytics?.error(key);
+  else analytics?.end('quit');
   phase = 'menu';
   retryMission = key ? mission : 0;
   mission = 0;
@@ -275,15 +282,16 @@ function newGame() {
     ? Game.campaign(map, rules, ++session, matchSeed, mission)
     : Game.skirmish(map, rules, ++session, matchSeed, settings.difficulty);
 }
-async function launch() {
+async function launch(event) {
   if (phase !== 'skirmish' && phase !== 'intro') return;
   if (!replay) audio.unlock();
   modal.close();
+  battleFullscreen(event);
   phase = 'loading';
   showStatus('checking');
   try {
     const adapter = await Promise.race([
-      navigator.gpu?.requestAdapter(),
+      requestAdapter(),
       new Promise((resolve) => setTimeout(() => resolve(null), 8500)),
     ]);
     if (!adapter) return exit('noGpu');
@@ -385,6 +393,7 @@ async function launch() {
 }
 async function restart() {
   if (!['result', 'paused'].includes(phase)) return;
+  analytics?.end('restart');
   modal.close();
   phase = 'loading';
   audio.stop();
@@ -405,7 +414,7 @@ async function begin() {
   hud.reset();
   while (!hasViewport()) await new Promise(requestAnimationFrame);
   scene.clear();
-  if (mission) frameDeployment(scene.camera, hud.cfg);
+  if (mission || (touchUI() && innerWidth < innerHeight)) frameDeployment(scene.camera, hud.cfg);
   state = JSON.parse(game.advance(0));
   paint(1, 0, []);
   perf.reset(state.units.length);
@@ -414,6 +423,7 @@ async function begin() {
   $('hud').hidden = false;
   menu.hidden = true;
   phase = 'playing';
+  analytics?.start(hud.cfg);
   if (!replay) audio.start();
   showStatus();
   firstReady = prev = performance.now();
@@ -496,6 +506,7 @@ function frame(now) {
     perf.frame(ms, steps, simTime, state.units.length);
     if (state.winner != null) {
       phase = 'result';
+      analytics?.end(['draw', 'win', 'loss'][state.winner]);
       if (mission && state.winner === 1) complete(mission);
       hud.resetInput();
       const round = session;
@@ -539,6 +550,7 @@ for (const picker of languagePickers) {
       }, 0);
   };
 }
+initTablet(localize);
 localize();
 menu.hidden = false;
 $('campaign').onclick = () => prepareBattle(retryMission || available());
@@ -581,6 +593,14 @@ modal.oncancel = (e) => {
 start.onclick = () => prepareBattle(0);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
+});
+document.addEventListener('fullscreenchange', () => hud?.resetInput());
+window.addEventListener('resize', () => {
+  if (phase === 'paused' && hasViewport()) {
+    // The simulation is stopped, but the field behind the dialog still needs to fit.
+    scene.draw(state, hud.alpha, 0, hud.selection, fx, [], mode === 'simple');
+    hud.overlay.redraw(hud);
+  }
 });
 window.addEventListener('keydown', (e) => {
   if (e.repeat || (e.code === 'Space' && e.target.closest?.('.languages'))) return;

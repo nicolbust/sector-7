@@ -1,7 +1,9 @@
 import { Reports } from './reports.js';
 import { Overlay } from './overlay.js';
 import { message, t } from './i18n.js';
-import { interpolate } from './render.js';
+import { clamp, interpolate } from './render.js';
+import { FieldTouches } from './gestures.js';
+import { touchUI } from './tablet.js';
 
 const $ = (id) => document.getElementById(id);
 const buttonMask = [1, 4, 2]; // PointerEvent.button to PointerEvent.buttons
@@ -11,6 +13,8 @@ const vehicle = (k) => ['Car', 'Tank', 'Gun'].includes(k);
 const heavy = (u) => ['Rocket', 'Tank', 'Grenadier'].includes(u.kind);
 const quantity = (k) => (vehicle(k) || k === 'Sniper' ? 1 : 3);
 const byId = (a, b) => a.id - b.id;
+const radioMessage = (key, ...args) =>
+  message(touchUI() && Object.hasOwn(t.touch, key) ? t.touch : t.radio, key, ...args);
 export const team = ['#ffdb88', '#ff6552', '#51d4ff'];
 export const healthColor = (fraction) => (fraction < 0.25 ? '#ffae31' : '#64e884');
 function setHealthBar(el, hp, maxHp) {
@@ -68,6 +72,8 @@ export class Hud {
     this.reports = new Reports(this, on);
     const field = $('field'),
       radar = $('radar');
+    const touches = new FieldTouches(camera);
+    this.touches = touches;
     this.overlay = new Overlay($('overlay'), radar, camera, cfg);
     $('hud').toggleAttribute('data-wide', cfg.map.sectors.length > 8);
     const startDrag = (e) => {
@@ -87,9 +93,25 @@ export class Hud {
       };
     };
     on(field, 'pointerdown', (e) => {
-      if (!this.drag) startDrag(e);
+      if (e.pointerType === 'touch') {
+        if (!active() || (this.drag && !this.drag.touch) || this.radarPointer != null) return;
+        // A gesture begun on the HUD or canceled mid-flight must wait for
+        // all fingers to lift before starting a new selection or order.
+        if (!e.isPrimary && !touches.points.size) return;
+        this.hover = null;
+        this.drag = touches.down(e);
+        if (this.drag) this.drag.hit = this.pick(e.clientX, e.clientY, this.aiming === 'bombard', true);
+      } else if (!this.drag && !touches.points.size) startDrag(e);
     });
     const updatePointer = (e) => {
+      if (e.pointerType === 'touch') {
+        if (e.type === 'pointermove') return touches.move(e);
+        const drag = touches.up(e);
+        if (drag) finishDrag(drag, e);
+        else if (this.drag?.pointerId === e.pointerId) this.drag = null;
+        return;
+      }
+      if (touches.points.size) return;
       const { clientX: x, clientY: y } = e,
         d = this.drag;
       if (d && d.pointerId !== e.pointerId) return;
@@ -118,9 +140,14 @@ export class Hud {
       if (d.panning || !active()) return;
       if (d.button === 2) return this.context(d.x, d.y);
       const { clientX: x, clientY: y } = e;
-      if (Math.hypot(d.x - x, d.y - y) < dragThreshold) {
+      const add = e.shiftKey || this.adding;
+      if (d.touch ? !d.box : Math.hypot(d.x - x, d.y - y) < dragThreshold) {
         const unit = d.hit?.unit && this.state.units.find((u) => u.id === d.hit.unit.id);
-        if (unit?.team === 1) this.select(this.squadSelection(unit), null, e.shiftKey);
+        if (d.touch && d.hit?.unit && !unit) return;
+        if (d.touch && this.selection.size && !add && (this.aiming || unit?.team !== 1))
+          return this.context(d.x, d.y, unit ? { unit } : d.hit ?? null);
+        if (unit?.team === 1) this.select(this.squadSelection(unit), null, add);
+        else if (this.adding) this.select([], null, true);
         else if (d.hit?.sector) this.select([], d.hit.sector.id);
         else if (d.hit?.pad != null) this.select([], d.hit.pad);
         else {
@@ -134,13 +161,13 @@ export class Hud {
             return u.team === 1 && (a - x) * (a - d.x) <= 0 && (b - y) * (b - d.y) <= 0;
           })
           .map((u) => u.id);
-        this.select(ids, null, e.shiftKey);
+        this.select(ids, null, add);
       }
     };
     on(field, 'pointermove', updatePointer);
     on(field, 'pointerup', updatePointer);
     const cancelDrag = (e) => {
-      if (this.drag?.pointerId === e.pointerId) this.resetInput();
+      if (this.drag?.pointerId === e.pointerId || touches.points.has(e.pointerId)) this.resetInput();
     };
     on(field, 'pointercancel', cancelDrag);
     on(field, 'lostpointercapture', cancelDrag);
@@ -149,10 +176,30 @@ export class Hud {
       e.preventDefault();
       if (active()) camera.wheel(e.clientX, e.clientY, e.deltaY * (e.deltaMode ? 22 : 1));
     });
-    on(radar, 'pointerdown', (e) => {
-      if (!active() || e.button !== 0) return;
+    const moveRadar = (e) => {
       const [w, h] = cfg.map.size;
-      this.focus([(e.offsetX / radar.clientWidth) * w, (e.offsetY / radar.clientHeight) * h]);
+      this.focus([clamp(e.offsetX / radar.clientWidth, 0, 1) * w, clamp(e.offsetY / radar.clientHeight, 0, 1) * h]);
+    };
+    on(radar, 'pointerdown', (e) => {
+      if (!active() || e.button !== 0 || this.radarPointer != null || touches.points.size) return;
+      if (e.pointerType === 'touch') {
+        if (!e.isPrimary) return;
+        this.radarPointer = e.pointerId;
+      }
+      moveRadar(e);
+    });
+    on(radar, 'pointermove', (e) => {
+      if (active() && this.radarPointer === e.pointerId) moveRadar(e);
+    });
+    const endRadar = (e) => {
+      if (this.radarPointer === e.pointerId) this.radarPointer = null;
+    };
+    on(radar, 'pointerup', endRadar);
+    on(radar, 'pointercancel', endRadar);
+    on(radar, 'lostpointercapture', endRadar);
+    on(window, 'pointerdown', (e) => {
+      // A finger landing on the HUD must not complete a pending field tap.
+      if (e.pointerType === 'touch' && e.target !== field && touches.points.size) this.resetInput();
     });
     on(window, 'keydown', (e) => {
       if (!active()) return;
@@ -173,9 +220,20 @@ export class Hud {
     });
     on(window, 'keyup', (e) => this.keys.delete(e.code));
     on(window, 'blur', () => this.resetInput());
+    on(window, 'resize', () => {
+      if (touches.points.size || this.radarPointer != null) this.resetInput();
+    });
     on($('orders'), 'click', (e) => {
       const cmd = e.target.closest('button')?.dataset.cmd;
       if (!active()) return;
+      if (cmd === 'clear') return this.select([]);
+      if (cmd === 'add') {
+        this.adding = !this.adding;
+        this.aiming = null;
+        this.until = 0;
+        this.lastDraw = -1;
+        return;
+      }
       if (cmd === 'snipe' || cmd === 'bombard') return this.toggleAim(cmd);
       if (cmd === 'demolish' || cmd === 'confirm' || cmd === 'disarm') {
         if (cmd === 'confirm' && this.armed === this.sector && this.sector != null)
@@ -198,7 +256,7 @@ export class Hud {
       const button = e.target.closest('button');
       if (!button || !active()) return;
       this.armed = null;
-      if (button.dataset.unit) this.select([+button.dataset.unit]);
+      if (button.dataset.unit) this.select([+button.dataset.unit], null, this.adding);
       if (button.hasAttribute('data-replace')) {
         this.replace = this.replace == null ? +button.dataset.replace : null;
         this.say(this.replace == null ? 'cancel' : 'reset');
@@ -217,12 +275,16 @@ export class Hud {
     this.reset();
   }
   toggleAim(mode) {
+    this.adding = false;
     this.aiming = this.aiming === mode ? null : mode;
     this.say(!this.aiming ? 'cancel' : mode === 'snipe' ? 'selectAim' : 'selectBuilding');
     this.lastDraw = -1;
   }
   resetInput() {
     this.armed = null;
+    this.adding = false;
+    this.touches.reset();
+    this.radarPointer = null;
     this.lastDraw = -1;
     this.keys = new Set();
     this.drag = null;
@@ -251,7 +313,7 @@ export class Hud {
   }
   say(key, ...args) {
     this.notice = [key, ...args];
-    $('radio').textContent = message(t.radio, ...this.notice);
+    $('radio').textContent = radioMessage(...this.notice);
     this.until = performance.now() + 3000;
   }
   invalidatePanels() {
@@ -260,7 +322,7 @@ export class Hud {
   }
   localize() {
     this.invalidatePanels();
-    if ($('radio').textContent) $('radio').textContent = message(t.radio, ...this.notice);
+    if ($('radio').textContent) $('radio').textContent = radioMessage(...this.notice);
     this.reports.soundLabel();
     this.reports.update(this.state);
     this.panels(this.state);
@@ -291,6 +353,7 @@ export class Hud {
   }
   select(ids, sector = null, add = false) {
     this.armed = null;
+    this.adding = false;
     this.aiming = null;
     this.replace = null;
     this.selectionTime();
@@ -314,17 +377,25 @@ export class Hud {
   unitScreen(u) {
     return this.camera.screen(interpolate(u, this.alpha), 1.1);
   }
-  pick(x, y, buildingsOnly = false) {
+  pick(x, y, buildingsOnly = false, touch = false) {
     if (!this.state) return;
     const cam = this.camera;
+    // A nearby unit should be easier to tap without obscuring a factory,
+    // flag or workshop that would otherwise be directly under the finger.
     let closest = 1,
-      hit;
+      hit,
+      near,
+      radius = touch && !buildingsOnly ? 21 : 0;
     for (const u of this.state.units) {
       const [a, b] = this.unitScreen(u);
-      const d = Math.hypot(x - a, y - b) / Math.max(12, cam.scale * (vehicle(u.kind) ? 2 : 1.23));
+      const distance = Math.hypot(x - a, y - b);
+      const d = distance / Math.max(12, cam.scale * (vehicle(u.kind) ? 2 : 1.23));
       if (d < closest) {
         hit = { unit: u };
         closest = d;
+      } else if (distance < radius) {
+        near = { unit: u };
+        radius = distance;
       }
     }
     if (hit && !buildingsOnly) return hit;
@@ -339,7 +410,8 @@ export class Hud {
       if (
         (Math.abs(p[0] - gx) < 3 &&
           (Math.abs(p[1] - gy) < 2.8 || Math.hypot(x - a, y - b) < cam.scale * 3.2)) ||
-        (Math.abs(x - a) < (this.overlay.compact ? 13 : 44) && Math.abs(y - ly) < 12)
+        (Math.abs(x - a) < (this.overlay.compact ? 13 : 44) && Math.abs(y - ly) < 12) ||
+        (touch && Math.hypot(x - a, y - ly) < 21)
       )
         return { pad, p, workshop: i };
     }
@@ -349,16 +421,16 @@ export class Hud {
         [cx, cy] = cam.screen(f?.pos ?? s.point, f || s.locked ? 1.9 : 0);
       const [lx, ly] = this.overlay.label(s);
       if (
-        Math.hypot(x - a, y - b) < Math.max(19, cam.scale * (s.locked ? 5 : 3.2)) ||
-        Math.hypot(x - cx, y - cy) < Math.max(18, cam.scale * 3.7) ||
-        (Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14)
+        Math.hypot(x - a, y - b) < Math.max(touch ? 22 : 19, cam.scale * (s.locked ? 5 : 3.2)) ||
+        Math.hypot(x - cx, y - cy) < Math.max(touch ? 22 : 18, cam.scale * 3.7) ||
+        (Math.abs(x - lx) < 44 && Math.abs(y - ly) < (touch ? 20 : 14))
       )
         return { sector: s, factory: f };
     }
+    return near;
   }
-  context(x, y) {
-    const hit = this.pick(x, y, this.aiming === 'bombard'),
-      p = this.camera.ground(x, y);
+  context(x, y, hit = this.pick(x, y, this.aiming === 'bombard')) {
+    const p = this.camera.ground(x, y);
     if (!this.selection.size) {
       this.say('selectFirst');
       return;
@@ -400,6 +472,7 @@ export class Hud {
   }
   order(action, p) {
     if (!this.active() || !this.selection.size) return;
+    this.adding = false;
     this.aiming = null;
     let ids = [...this.selection];
     if (action === 'Idle') {
@@ -456,6 +529,7 @@ export class Hud {
     if (performance.now() > this.until) $('radio').textContent = '';
     for (const id of this.selection)
       if (!s.units.some((u) => u.id === id && u.team === 1)) this.selection.delete(id);
+    if (!this.selection.size) this.adding = false;
     if (this.lastDraw !== s.tick || this.selectionKey !== [...this.selection].join()) {
       this.lastDraw = s.tick;
       this.selectionKey = [...this.selection].join();
@@ -511,11 +585,12 @@ export class Hud {
       `<span>${t.sectors} ${num}/${s.sectors.length}</span>` +
       `<span class="red">${t.factories} ${plants}/${activePlants.length}</span>`;
     const tray = $('tray');
+    const touch = touchUI();
     const specials = [];
     if (selected.some((u) => u.kind === 'Sniper'))
-      specials.push(['snipe', this.aiming === 'snipe' ? '◎ ' + t.cancel : t.ops.snipe + ' · V']);
+      specials.push(['snipe', this.aiming === 'snipe' ? '◎ ' + t.cancel : t.ops.snipe + (touch ? '' : ' · V')]);
     if (selected.some(heavy))
-      specials.push(['bombard', this.aiming === 'bombard' ? '◎ ' + t.cancel : t.ops.bombard + ' · B']);
+      specials.push(['bombard', this.aiming === 'bombard' ? '◎ ' + t.cancel : t.ops.bombard + (touch ? '' : ' · B')]);
     if (selected.some((u) => u.kind === 'Gun')) specials.push(['LeaveGun', t.ops.leave]);
     if (selected.some((u) => u.task)) specials.push(['cancelTask', t.ops.cancelGroup]);
     if (sector?.owner === 1 && f?.hp) {
@@ -523,7 +598,7 @@ export class Hud {
         specials.push(['confirm', t.ops.confirm + ' · ' + t.factoryLabel(sector.id)], ['disarm', t.cancel]);
       else specials.push(['demolish', t.ops.demolish]);
     } else this.armed = null;
-    const cmd = selected.length || specials.length ? JSON.stringify([selected.length > 0, specials]) : '';
+    const cmd = selected.length || specials.length ? JSON.stringify([selected.length > 0, specials, touch, this.adding]) : '';
     if (this.lastOrders !== cmd) {
       $('orders').innerHTML = cmd
         ? specials
@@ -533,6 +608,10 @@ export class Hud {
             ? `<button data-cmd="Hold">${t.hold} <kbd>H</kbd></button>
            <button data-cmd="Idle">${t.cancel} <kbd>X</kbd></button>
            <button data-cmd="focus">${t.focus} <kbd>F</kbd></button>`
+            : '') +
+          (selected.length && touch
+            ? `<button data-cmd="add" aria-pressed="${this.adding}">${t.touch.add}</button>
+               <button data-cmd="clear">${t.touch.clear}</button>`
             : '')
         : '';
       this.lastOrders = cmd;
@@ -569,7 +648,12 @@ export class Hud {
           '</div>';
       if (ours && f?.blocked)
         html += `<button class="replace" data-replace="${f.serial}">${this.replace != null ? t.cancel : t.ops.replace}</button>`;
-      if (key !== this.lastKey) tray.innerHTML = html;
+      if (key !== this.lastKey) {
+        const scroll = touch && this.lastPlant === sector.id ? tray.querySelector('.members')?.scrollLeft : 0;
+        tray.innerHTML = html;
+        const list = tray.querySelector('.members');
+        if (list && scroll) list.scrollLeft = scroll;
+      }
       const job = $('job');
       if (f) $('condition').textContent = f.hp ? Math.ceil((100 * f.hp) / b.factory_hp) + '%' : t.ops.ruins;
       if (f?.hp === 0) job.textContent = t.ops.offline;
@@ -632,15 +716,19 @@ export class Hud {
         setHealthBar(el, member.hp, spec(member.kind).hp);
       });
     } else {
-      key = 'empty';
+      key = touch ? 'touch' : 'empty';
       if (key !== this.lastKey) {
         const chapter = this.cfg.campaign && t.story.chapters[this.cfg.campaign.mission - 1];
         const tip = this.cfg.map.empty.some((u) => u.kind === 'Tank') ? t.tip : t.skirmish.tip;
+        const hint = touch
+          ? t.touch.hint
+          : `<b>${t.left}</b> &nbsp; ${t.selectHint} &nbsp; · &nbsp; <b>${t.right}</b> &nbsp; ${t.orderHint}`;
         tray.innerHTML =
           `<div><small>${t.objective} &nbsp; / &nbsp; ${t.redTeam}</small><h3>${chapter?.short ?? t.mission}</h3>` +
-          `<p><b>${t.left}</b> &nbsp; ${t.selectHint} &nbsp; · &nbsp; <b>${t.right}</b> &nbsp; ${t.orderHint}<br>${chapter?.goal ?? tip}</p></div>`;
+          `<p>${hint}<br>${chapter?.goal ?? tip}</p></div>`;
       }
     }
+    this.lastPlant = sector?.id;
     this.lastKey = key;
   }
 }

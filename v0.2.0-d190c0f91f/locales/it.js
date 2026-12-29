@@ -68,6 +68,25 @@ const decimal = (n, digits) => n.toFixed(digits).replace('.', ',');
 
 export default {
   ops,
+  touch: {
+    add: '+ Aggiungi',
+    clear: 'Deseleziona',
+    enterFull: 'Schermo intero',
+    exitFull: 'Esci da schermo intero',
+    hint: 'Tocca una squadra e poi un bersaglio.',
+    selectAim: 'Tocca un veicolo o un cannone nemico.',
+    selectBuilding: 'Tocca una fabbrica o un’officina. Puoi colpire anche edifici alleati.',
+    boardHint: 'Scegli un robot e tocca un veicolo vuoto.',
+    noGpu: 'WebGPU non disponibile. Aggiorna Chrome e apri il gioco tramite HTTPS. Se il problema persiste, il tablet potrebbe non supportare WebGPU.',
+    controls: [
+      ['Tocco', 'Tocca una squadra e poi il terreno, un nemico, una bandiera o un veicolo vuoto. Tocca un ritratto per selezionare una sola unità.'],
+      ['Selezione', 'Traccia un riquadro con un dito. Tocca «+ Aggiungi» e seleziona altre unità per ampliare il gruppo.'],
+      ['Visuale', 'Sposta la mappa con due dita. Avvicinale o allontanale per cambiare lo zoom. Sulla minimappa basta un dito.'],
+      ['Fabbrica', 'Tocca «Deseleziona» e poi la tua fabbrica per gestire la produzione. Se hai selezionato una squadra, si dirigerà alla bandiera.'],
+      [ops.bombard + ' / ' + ops.snipe, 'Scegli un’unità, tocca il comando e poi il bersaglio. Invia i veicoli danneggiati a un’officina alleata per ripararli.'],
+      [ops.task, ops.commanders],
+    ],
+  },
   story: {
     plan: 'Mappa di battaglia',
     comic: 'Torna al fumetto',

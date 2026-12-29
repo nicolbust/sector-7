@@ -3,34 +3,38 @@ struct Frame {
  // eye.w is the active light count. size.w is pixels per cell, or zero outside HD.
  eye:vec4f, size:vec4f, lights:array<vec4f,4>
 };
-struct ObjectData { transform:mat4x4f, param:vec4f };
 @group(0) @binding(0) var<uniform> scene: Frame;
-@group(0) @binding(1) var<storage,read> objects:array<ObjectData>;
 @group(1) @binding(0) var terrain:texture_2d<f32>;
 @group(1) @binding(1) var smp:sampler;
 @group(1) @binding(2) var shadow:texture_depth_2d;
 @group(1) @binding(3) var comparison:sampler_comparison;
 struct Vertex{
- @location(0) p:vec3f, @location(1) n:vec3f, @location(2) color:vec3f, @location(3) mat:vec4f,
- @builtin(instance_index) id:u32
+ @location(0) p:vec3f, @location(1) n:vec3f, @location(2) color:vec3f, @location(3) mat:vec4f
+}
+struct Instance {
+ @location(4) col0:vec4f, @location(5) col1:vec4f, @location(6) col2:vec4f,
+ @location(7) col3:vec4f, @location(8) param:vec4f
+}
+fn model(obj:Instance)->mat4x4f {
+ return mat4x4f(obj.col0,obj.col1,obj.col2,obj.col3);
 }
 struct Out{
  @builtin(position) clip:vec4f, @location(0) pos:vec3f, @location(1) normal:vec3f,
  @location(2) color:vec3f, @location(3) mat:vec4f, @location(4) state:vec4f, @location(5) local:vec3f
 }
-@vertex fn depth(v:Vertex)->@builtin(position) vec4f{
- return scene.light * objects[v.id].transform * vec4f(v.p,1);
+@vertex fn depth(v:Vertex,obj:Instance)->@builtin(position) vec4f{
+ return scene.light * model(obj) * vec4f(v.p,1);
 }
-@vertex fn vs(v:Vertex)->Out{
- let obj=objects[v.id];
- let p=obj.transform*vec4f(v.p,1);
+@vertex fn vs(v:Vertex,obj:Instance)->Out{
+ let transform=model(obj);
+ let p=transform*vec4f(v.p,1);
  var color=v.color;
  if(v.mat.w==1.0){
   if(obj.param.x==1.){color=vec3f(.91,.04,.019);}
   if(obj.param.x==0.){color=vec3f(.51,.45,.34);}
  }
  if(v.mat.w==2.0&&obj.param.x==1.){color=vec3f(1.,.37,.02);}
- return Out(scene.view*p,p.xyz,normalize((obj.transform*vec4f(v.n,0)).xyz),color,v.mat,obj.param,v.p);
+ return Out(scene.view*p,p.xyz,normalize((transform*vec4f(v.n,0)).xyz),color,v.mat,obj.param,v.p);
 }
 fn noise(point:vec3f)->f32{
  var p=fract(point*.1031);
@@ -180,11 +184,10 @@ fn fireLight(pos:vec3f,n:vec3f)->vec3f {
 struct Sprite {
  @builtin(position) clip:vec4f, @location(0) uv:vec2f, @location(1) state:vec4f
 }
-@vertex fn spriteVs(@builtin(vertex_index) i:u32, @builtin(instance_index) id:u32)->Sprite {
+@vertex fn spriteVs(@builtin(vertex_index) i:u32,obj:Instance)->Sprite {
  let corners=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
  let uv=corners[i];
- let obj=objects[id];
- return Sprite(scene.view*obj.transform*vec4f(uv,0,1),uv,obj.param);
+ return Sprite(scene.view*model(obj)*vec4f(uv,0,1),uv,obj.param);
 }
 
 fn valueNoise(p:vec2f)->f32 {

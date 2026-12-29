@@ -68,6 +68,25 @@ const count = (n) => n + (n === 1 ? ' unit' : ' units');
 
 export default {
   ops,
+  touch: {
+    add: '+ Add units',
+    clear: 'Deselect',
+    enterFull: 'Enter full screen',
+    exitFull: 'Exit full screen',
+    hint: 'Tap a squad, then a target.',
+    selectAim: 'Tap an enemy vehicle or gun.',
+    selectBuilding: 'Tap a factory or workshop. You can hit friendly buildings.',
+    boardHint: 'Select a robot, then tap an empty vehicle.',
+    noGpu: 'WebGPU is unavailable. Update Chrome and open the game over HTTPS. If this persists, the tablet may not support WebGPU.',
+    controls: [
+      ['Tap', 'Tap a squad, then terrain, an enemy, a flag or an empty vehicle. Tap a portrait to select one unit.'],
+      ['Box selection', 'Drag with one finger. To extend the selection, tap “+ Add units” and select more units.'],
+      ['Camera', 'Drag with two fingers to pan, pinch to zoom, or drag on the minimap with one finger.'],
+      ['Factory', 'Tap “Deselect” before tapping your factory to manage production. With a squad selected, tapping sends it to the flag.'],
+      [ops.bombard + ' / ' + ops.snipe, 'Select a unit, tap a command, then tap the target. Send a damaged vehicle to a friendly workshop for repairs.'],
+      [ops.task, ops.commanders],
+    ],
+  },
   story: {
     plan: 'Battle map',
     comic: 'Back to comic',

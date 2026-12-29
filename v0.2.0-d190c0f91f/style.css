@@ -1600,3 +1600,199 @@ dialog[data-view='skirmish'] .actions {
   dialog[data-view='skirmish'] #caption::before { display: none; }
   dialog[data-view='skirmish'] .primary { padding-inline: 12px; }
 }
+
+/* Reserve field gestures even on the first touch of a hybrid device.
+   Menus, dialogs and unit lists keep their native scrolling. */
+#field, #radar {
+  touch-action: none;
+}
+:root[data-touch] {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+[data-touch] :is(button, select) {
+  touch-action: manipulation;
+}
+[data-touch] :is(dialog, .members, #reports, #orders) {
+  overscroll-behavior: contain;
+}
+[data-touch] dialog:is([data-view='intro'], [data-view='result']) {
+  min-height: min(calc(var(--art) + 5px), calc(100dvh - 36px));
+}
+[data-touch] #menu {
+  overflow-y: auto;
+  align-items: safe center;
+  padding-block: 76px 52px;
+}
+[data-touch] #status:not(:empty) {
+  position: static;
+  max-width: 100%;
+}
+[data-touch] :is(.languages, #menuMusic, .tools button) {
+  height: 44px;
+}
+[data-touch] :is(#menuMusic, .tools button) {
+  width: 44px;
+}
+.fullscreen {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.fullscreen[data-active] {
+  color: var(--gold);
+}
+#menuFullscreen {
+  position: absolute;
+  right: calc(clamp(16px, 3vw, 64px) + 146px);
+  top: clamp(16px, 4vh, 48px);
+  width: 44px;
+  height: 44px;
+  background: #0c1728ed;
+}
+#menuFullscreen:active {
+  border-color: var(--gold);
+}
+[data-touch] :is(.actions button, #battleLevels button, .dispatch button, #tray button) {
+  min-height: 44px;
+}
+[data-touch] #hud {
+  --tools-height: 54px;
+  --orders-bottom: var(--bottom);
+}
+[data-touch] .tools { top: var(--top); }
+[data-touch] #orders:not(:empty) {
+  padding: 5px;
+  gap: 4px;
+  bottom: var(--orders-bottom);
+  max-height: calc(100% - var(--orders-bottom) - var(--top) - var(--tools-height) - 8px);
+  overflow-y: auto;
+}
+[data-touch] #orders button {
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  width: 144px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+[data-touch] #orders kbd {
+  display: none;
+}
+[data-touch] #orders [aria-pressed='true'] {
+  color: #101d29;
+  background: var(--gold);
+}
+[data-touch] #tray {
+  padding-block: 6px;
+}
+[data-touch] #tray p {
+  line-height: 1.25;
+}
+[data-touch] #tray:not(:has(.members)) p {
+  max-width: 36em;
+}
+[data-touch] #tray > div:first-child {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+[data-touch] #tray:has(.members) > div:first-child {
+  max-width: min(52%, 272px);
+}
+[data-touch] #tray h3 {
+  white-space: normal;
+}
+[data-touch] #tray .members button {
+  min-width: 64px;
+  font-size: max(11px, 0.85em);
+}
+[data-touch] #hud #reports {
+  top: calc(var(--top) + max(106px, var(--tools-height) + 8px));
+  max-width: min(410px, 45vw);
+  max-height: 26vh;
+}
+[data-touch] #hud:has(#orders:not(:empty)) #reports {
+  left: var(--gap);
+  right: auto;
+  justify-items: start;
+}
+
+@media (max-height: 535px) {
+  [data-touch] #menu { padding-block: 16px; }
+  [data-touch] #menu .brief { max-width: 60vw; }
+  [data-touch] #menu h1 { font-size: min(8vw, 16vh); }
+  [data-touch] #menu footer { display: none; }
+}
+@media (max-width: 1320px) {
+  [data-touch] #hud { --tools-height: 102px; }
+  [data-touch] .tools {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+  }
+}
+@media (max-width: 860px) {
+  [data-touch] #hud { --orders-bottom: calc(var(--tray) + 16px); }
+  [data-touch] :is(header, #objective) {
+    left: min(50%, calc(100vw - 400px));
+  }
+  [data-touch] #objective {
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100vw - 236px);
+  }
+}
+@media (max-width: 760px) {
+  [data-touch] :is(header, #objective) {
+    left: var(--gap);
+    transform: none;
+  }
+}
+@media (max-width: 580px) {
+  [data-touch] #hud {
+    --tools-height: 157px;
+    --map: 132px;
+  }
+  [data-touch] :is(header, #objective) {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
+  }
+  [data-touch] .tools {
+    top: calc(var(--top) + 102px);
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+  }
+  [data-touch] .tools button { width: min(44px, 12vw); }
+  [data-touch] #counts { flex-wrap: wrap; gap: 0; }
+  [data-touch] #tray h3 { overflow-wrap: anywhere; }
+}
+/* A short landscape window has room for two columns beside the tray. */
+@media (min-width: 740px) and (max-height: 490px) {
+  [data-touch] #hud {
+    --tools-height: 54px;
+    --orders-bottom: var(--bottom);
+  }
+  [data-touch] .tools {
+    display: flex;
+    flex-direction: row;
+  }
+  [data-touch] :is(header, #objective) {
+    left: var(--gap);
+    transform: none;
+  }
+  [data-touch] #tray {
+    max-width: calc(100vw - var(--map) - 278px);
+  }
+  [data-touch] #orders:has(button:nth-child(3)) {
+    grid-template-columns: repeat(2, 112px);
+  }
+  [data-touch] #orders:has(button:nth-child(3)) button {
+    width: 100%;
+    padding: 4px;
+    font-size: 13px;
+  }
+}

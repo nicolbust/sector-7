@@ -69,6 +69,25 @@ const decimal = (n, digits) => n.toFixed(digits).replace('.', ',');
 
 export default {
   ops,
+  touch: {
+    add: '+ Hinzufügen',
+    clear: 'Auswahl aufheben',
+    enterFull: 'Vollbild',
+    exitFull: 'Vollbild beenden',
+    hint: 'Tippe auf einen Trupp und dann auf ein Ziel.',
+    selectAim: 'Tippe auf ein feindliches Fahrzeug oder Geschütz.',
+    selectBuilding: 'Tippe auf eine Fabrik oder Werkstatt. Auch eigene Gebäude sind Ziele.',
+    boardHint: 'Wähle einen Roboter und tippe auf ein leeres Fahrzeug.',
+    noGpu: 'WebGPU ist nicht verfügbar. Aktualisiere Chrome und öffne das Spiel über HTTPS. Eventuell unterstützt dein Tablet kein WebGPU.',
+    controls: [
+      ['Antippen', 'Tippe auf einen Trupp und dann auf Gelände, Feind, Flagge oder ein leeres Fahrzeug. Über ein Porträt wählst du eine einzelne Einheit.'],
+      ['Auswahlrahmen', 'Ziehe mit einem Finger einen Rahmen. Tippe auf „+ Hinzufügen“ und wähle weitere Einheiten aus.'],
+      ['Kamera', 'Verschiebe die Karte mit zwei Fingern. Ändere ihren Abstand zum Zoomen. Auf der Minikarte genügt ein Finger.'],
+      ['Fabrik', 'Tippe vor der Fabrik auf „Auswahl aufheben“, um die Produktion zu öffnen. Ein ausgewählter Trupp läuft sonst zur Flagge.'],
+      [ops.bombard + ' / ' + ops.snipe, 'Wähle eine Einheit, tippe auf den Befehl und dann auf das Ziel. Schicke beschädigte Fahrzeuge zur eigenen Werkstatt.'],
+      [ops.task, ops.commanders],
+    ],
+  },
   story: {
     plan: 'Gefechtskarte',
     comic: 'Zurück zum Comic',

@@ -69,6 +69,25 @@ const decimal = (n, digits) => n.toFixed(digits).replace('.', ',');
 
 export default {
   ops,
+  touch: {
+    add: '+ Ajouter',
+    clear: 'Désélectionner',
+    enterFull: 'Plein écran',
+    exitFull: 'Quitter le plein écran',
+    hint: 'Touche une escouade, puis une cible.',
+    selectAim: 'Touche un véhicule ou un canon ennemi.',
+    selectBuilding: 'Touche une usine ou un atelier, même allié.',
+    boardHint: 'Choisis un robot, puis touche un véhicule vide.',
+    noGpu: 'WebGPU indisponible. Mets Chrome à jour et ouvre le jeu en HTTPS. Si le problème persiste, la tablette est peut-être incompatible avec WebGPU.',
+    controls: [
+      ['Sélection', 'Touche une escouade, puis le sol, un ennemi, un drapeau ou un véhicule vide. Touche un portrait pour sélectionner une seule unité.'],
+      ['Cadre', 'Trace un cadre avec un doigt. Pour élargir la sélection, touche « + Ajouter », puis sélectionne les autres unités.'],
+      ['Caméra', 'Déplace la carte avec deux doigts. Rapproche-les ou écarte-les pour zoomer. Un doigt suffit sur la mini-carte.'],
+      ['Usine', 'Touche « Désélectionner » puis ton usine pour gérer la production. Si une escouade est sélectionnée, elle se dirige vers le drapeau.'],
+      [ops.bombard + ' / ' + ops.snipe, 'Choisis une unité, touche la commande, puis la cible. Envoie les véhicules endommagés dans un atelier allié.'],
+      [ops.task, ops.commanders],
+    ],
+  },
   story: {
     plan: 'Carte du terrain',
     comic: 'Retour à la BD',
