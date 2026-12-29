@@ -95,7 +95,7 @@ function updateTitle() {
 function showStatus(key, ...args) {
   currentStatus = [key, ...args];
   status.textContent = key === 'noGpu' && touchUI() ? t.touch.noGpu : key ? message(t.status, key, ...args) : '';
-  start.disabled = $('campaign').disabled = $('guide').disabled = phase === 'loading';
+  start.disabled = $('campaign').disabled = $('guide').disabled = $('watch').disabled = phase === 'loading';
   start.textContent = start.disabled ? t.loading : key && !retryMission ? t.retry : t.start;
   start.title = t.briefing;
 }
@@ -134,6 +134,7 @@ function localize() {
   updateTitle();
   showStatus(...currentStatus);
   fullscreenButtons();
+  tooltip('menuMotion', t.menuMotion);
   tooltip('help', touchUI() ? t.guide : t.help);
   campaignLabel();
   musicButtons();
@@ -182,6 +183,7 @@ function dialog(view) {
   $('exit').hidden = phase === 'menu';
   if (!modal.open) {
     modal.showModal();
+    syncMenuScene();
     modal.querySelector('.actions button:not([hidden])').focus({ preventScroll: true });
     modal.scrollTop = 0;
   }
@@ -262,6 +264,7 @@ function exit(key, ...args) {
   game = null;
   $('hud').hidden = true;
   menu.hidden = false;
+  syncMenuScene();
   currentMap = catalogue?.find((entry) => entry.id === lastSkirmish?.map) ?? defaultMap;
   updateTitle();
   campaignLabel();
@@ -553,6 +556,69 @@ for (const picker of languagePickers) {
 initTablet(localize);
 localize();
 menu.hidden = false;
+const trailer = $('trailer');
+const video = trailer.querySelector('video');
+const backdrop = $('menuScene');
+const walk = backdrop.querySelector('video');
+const motion = $('menuMotion');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const allowScene = !replay && !navigator.connection?.saveData;
+let coverShown = false;
+
+function showCover() {
+  backdrop.classList.remove('visible');
+  motion.hidden = true;
+}
+
+function syncMenuScene() {
+  if (!allowScene) return;
+  if (reducedMotion.matches) {
+    walk.pause();
+    motion.setAttribute('aria-pressed', 'true');
+    return showCover();
+  }
+  if (phase !== 'menu' || document.hidden || modal.open || trailer.open || motion.getAttribute('aria-pressed') === 'false') {
+    walk.pause();
+    return;
+  }
+  if (!walk.src) walk.src = 'icewalk.mp4';
+  if (coverShown && walk.paused) walk.play().catch(() => {});
+}
+
+// Load the silent loop during the first second of cover art. Keep the cover
+// visible until playback actually starts, including on slow connections.
+if (allowScene) {
+  window.addEventListener('load', () => {
+    syncMenuScene();
+    setTimeout(() => {
+      coverShown = true;
+      syncMenuScene();
+    }, 1000);
+  });
+  walk.onplaying = () => {
+    if (walk.paused) return;
+    backdrop.classList.add('visible');
+    motion.hidden = false;
+  };
+  walk.onerror = showCover;
+  motion.onclick = () => {
+    motion.setAttribute('aria-pressed', String(motion.getAttribute('aria-pressed') !== 'true'));
+    syncMenuScene();
+  };
+  reducedMotion.onchange = syncMenuScene;
+  modal.onclose = syncMenuScene;
+}
+$('watch').onclick = () => {
+  trailer.showModal();
+  syncMenuScene();
+  // Keep native playback controls available if the browser blocks playback.
+  video.play().catch(() => {});
+};
+trailer.onclose = () => {
+  video.pause();
+  video.currentTime = 0;
+  syncMenuScene();
+};
 $('campaign').onclick = () => prepareBattle(retryMission || available());
 $('mapView').onclick = togglePlan;
 $('content').onclick = (e) => {
@@ -593,6 +659,7 @@ modal.oncancel = (e) => {
 start.onclick = () => prepareBattle(0);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
+  syncMenuScene();
 });
 document.addEventListener('fullscreenchange', () => hud?.resetInput());
 window.addEventListener('resize', () => {

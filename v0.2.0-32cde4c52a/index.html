@@ -4,8 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="./" />
-    <meta name="build" content="v0.2.0-d190c0f91f" />
+    <meta name="build" content="v0.2.0-32cde4c52a" />
     <title>Sector 7 · Copper Rift</title>
+    <link rel="preload" href="cover.png" as="image" fetchpriority="high" />
+    <meta name="description" content="Sector 7 is a 3D real-time strategy game made with Astra 6.3 in Codex. Command robots, capture factories and take over tanks in your browser with WebGPU." />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffc138' d='M3 4H30L16 29H7L18 11H3Z'/%3E%3C/svg%3E"
@@ -64,26 +66,50 @@
       <div id="orders"></div>
     </div>
     <main id="menu" hidden>
+      <div id="menuScene" aria-hidden="true">
+        <video muted loop playsinline disablepictureinpicture preload="auto"></video>
+      </div>
       <div class="brief">
         <div class="kicker"><span class="bars"></span><span id="operation"></span></div>
         <h1><span data-text="game"></span> <span>7</span></h1>
         <p id="pitch"></p>
-        <button class="primary" id="campaign"><span></span><small></small></button>
-        <div class="quick">
-          <button id="start"></button>
-          <button class="link" id="guide"><span data-text="guide"></span> <span>?</span></button>
+        <div class="choices">
+          <div>
+            <button class="primary" id="campaign"><span></span><small></small></button>
+            <div class="quick">
+              <button id="start"></button>
+              <button class="link" id="guide"><span data-text="guide"></span> <span>?</span></button>
+            </div>
+          </div>
+          <button id="watch" aria-haspopup="dialog" aria-controls="trailer">
+            <img src="gameplay.jpg" width="640" height="360" alt="" />
+            <span><span data-text="gameplay"></span><b>0:23</b></span>
+          </button>
         </div>
         <div id="status" role="status"></div>
       </div>
-      <button id="menuFullscreen" class="fullscreen" type="button" hidden>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
-          <path />
-        </svg>
-      </button>
-      <button id="menuMusic" class="music">♫</button>
-      <label class="languages"><span aria-hidden="true"></span><select></select></label>
-      <footer><span data-text="solo"></span> &nbsp; <b>●</b> &nbsp; <span data-text="opponent"></span></footer>
+      <div class="menu-tools">
+        <button id="menuMotion" type="button" aria-pressed="true" hidden></button>
+        <button id="menuFullscreen" class="fullscreen" type="button" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+            <path />
+          </svg>
+        </button>
+        <button id="menuMusic" class="music">♫</button>
+        <label class="languages"><span aria-hidden="true"></span><select></select></label>
+      </div>
+      <footer>
+        <span><span data-text="solo"></span> &nbsp; <b>●</b> &nbsp; <span data-text="opponent"></span></span>
+        <span><span data-text="madeWith">Made with</span> <strong>Astra 6.3</strong> <span data-text="inCodex">in Codex</span></span>
+      </footer>
     </main>
+    <dialog id="trailer" aria-labelledby="trailerTitle">
+      <form method="dialog">
+        <h2 id="trailerTitle" data-text="gameplay"></h2>
+        <button data-text="closeVideo" autofocus></button>
+      </form>
+      <video src="gameplay.mp4" poster="gameplay.jpg" controls playsinline muted preload="none"></video>
+    </dialog>
     <dialog id="modal" aria-labelledby="dialogTitle">
       <div id="still">
         <button id="mapView" type="button" aria-expanded="false">

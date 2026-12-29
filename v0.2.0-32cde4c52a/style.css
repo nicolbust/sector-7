@@ -92,6 +92,7 @@ button:disabled {
   pointer-events: auto;
 }
 #menu {
+  isolation: isolate;
   background:
     linear-gradient(90deg, #0812248a, #08122433 37%, transparent 64%),
     url(cover.png) 82% center/cover;
@@ -99,9 +100,53 @@ button:disabled {
   align-items: center;
   padding-left: 7.2vw;
 }
+#menuScene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+}
+#menuScene.visible {
+  opacity: 1;
+  transition: opacity 0.6s ease-in-out;
+}
+#menuScene video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 71% center;
+}
+#menuScene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #061124f5, #08152bf0 15%, #07162add 30%, #08152bbf 38%, #08162a87 46%, #08162a2a 59%, #08162a05 71%, transparent),
+    linear-gradient(0deg, #04102588, transparent 20%, transparent 80%, #06122338);
+}
+@media (max-aspect-ratio: 6/5), (max-width: 900px) {
+  #menuScene::after {
+    background: linear-gradient(90deg, #061124fa, #08152bcb 40%, #07162a85 66%, #08162a30);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #menuScene {
+    background: #081427;
+  }
+  #menuScene video {
+    height: 49%;
+    object-position: 59% center;
+  }
+  #menuScene::after {
+    background:
+      linear-gradient(0deg, #081427 51%, #081427dc 59%, #08142738 72%, transparent 84%),
+      linear-gradient(90deg, #061124d9, #07152b65 55%, transparent 85%);
+  }
+}
 .brief {
   position: relative;
-  max-width: 43vw;
+  max-width: 46vw;
   padding-bottom: 2vh;
 }
 .languages {
@@ -140,7 +185,9 @@ button:disabled {
   background: #29394c;
   border-color: var(--gold);
 }
-#menu .languages {
+.menu-tools {
+  display: flex;
+  gap: 10px;
   position: absolute;
   top: clamp(16px, 4vh, 48px);
   right: clamp(16px, 3vw, 64px);
@@ -302,11 +349,18 @@ p {
 footer {
   position: absolute;
   bottom: 5.3%;
-  font-size: 11px;
+  font-size: clamp(11px, 0.93vw, 15px);
+  letter-spacing: 0.115em;
   color: #c1cddd;
-  gap: 0.3em;
+  text-shadow: 0 1px 3px #041125, 0 0 6px #041125;
+  gap: 1.3em;
 }
-footer b {
+footer > span + span {
+  padding-left: 1.3em;
+  border-left: 1px solid #ffffff61;
+}
+footer b,
+footer strong {
   color: var(--gold);
 }
 dialog {
@@ -320,6 +374,25 @@ dialog {
 }
 dialog[data-view='guide'] {
   width: min(896px, 94vw);
+}
+#trailer {
+  padding: 0;
+  width: min(94vw, 1280px, (100dvh - 82px) * 16 / 9);
+}
+#trailer form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px 6px 18px;
+}
+#trailer h2 {
+  font-size: 20px;
+}
+#trailer video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
 }
 dialog::backdrop {
   background: #06101e91;
@@ -393,10 +466,12 @@ dd {
     margin-bottom: 6px;
   }
 }
-@media (max-aspect-ratio: 6/5) {
+@media (max-aspect-ratio: 6/5), (max-width: 900px) {
   #menu {
-    background-image: linear-gradient(90deg, #081224d6, #08122499 42%, transparent 92%), url(cover.png);
+    background-image: linear-gradient(90deg, #081224d6, #08122499 47%, #08122426 92%), url(cover.png);
   }
+}
+@media (max-aspect-ratio: 6/5) {
   .brief {
     max-width: 64vw;
   }
@@ -946,8 +1021,52 @@ kbd {
 
 /* Campaign menu and battle controls */
 #pitch {
-  margin-bottom: 1.5em;
+  max-width: 26em;
+  margin-bottom: 1.7em;
   text-shadow: 0 2px 5px #041125;
+}
+.choices {
+  display: flex;
+  gap: 1.8vw;
+}
+#watch {
+  position: relative;
+  flex: none;
+  width: max(160px, 15.6vw);
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  overflow: hidden;
+  padding: 0;
+  border-color: #adcce48a;
+  background: #142132;
+  box-shadow: 0 6px 18px #04112766;
+}
+#watch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#watch > span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  padding: 18% 6% 5%;
+  gap: 0.5em;
+  background: linear-gradient(transparent, #081324e8 87%);
+  font: 800 max(12px, 0.98vw) Exo, sans-serif;
+}
+#watch > span::before {
+  content: '';
+  border: solid transparent;
+  border-width: 0.4em 0 0.4em 0.63em;
+  border-left-color: var(--gold);
+}
+#watch b {
+  margin-left: auto;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
 }
 #campaign {
   display: inline-flex;
@@ -967,6 +1086,7 @@ kbd {
 .quick {
   margin-top: 1em;
   display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 #start {
@@ -986,18 +1106,32 @@ kbd {
 #start:hover {
   background: #304961;
 }
-#menuMusic {
-  position: absolute;
-  right: calc(clamp(16px, 3vw, 64px) + 92px);
-  top: clamp(16px, 4vh, 48px);
+.menu-tools button {
   padding: 0;
   height: 36px;
   width: 40px;
   background: #0c1728ed;
 }
-#menuMusic:hover {
+.menu-tools button:hover {
   background: #29394c;
   border-color: var(--gold);
+}
+#menuMotion {
+  display: grid;
+  place-items: center;
+}
+#menuMotion::before {
+  content: '';
+  width: 4px;
+  height: 13px;
+  border-inline: 3px solid currentColor;
+}
+#menuMotion[aria-pressed='false']::before {
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  border-width: 7px 0 7px 11px;
+  border-left-color: var(--gold);
 }
 .music,
 .tools .music {
@@ -1234,6 +1368,14 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
     max-width: 45vw;
   }
 }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .brief {
+    max-width: max(54vw, 470px);
+  }
+  .quick button {
+    padding-inline: 0.6em;
+  }
+}
 @media (max-width: 760px) {
   #hud:has(#objective:not([hidden])) :is(#stats, #perf) {
     top: calc(var(--top) + 98px);
@@ -1251,6 +1393,15 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
   .brief {
     max-width: 85vw;
   }
+  footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+  footer > span + span {
+    padding-left: 0;
+    border: none;
+  }
   .quick {
     flex-wrap: wrap;
   }
@@ -1258,6 +1409,17 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
     max-width: 85vw;
     margin-top: 10px;
     font-size: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .choices {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  #watch {
+    align-self: flex-start;
+    width: min(65vw, 33vh, 240px);
   }
 }
 @media (max-width: 620px) {
@@ -1629,10 +1791,10 @@ dialog[data-view='skirmish'] .actions {
   position: static;
   max-width: 100%;
 }
-[data-touch] :is(.languages, #menuMusic, .tools button) {
+[data-touch] :is(.languages, .menu-tools button, .tools button) {
   height: 44px;
 }
-[data-touch] :is(#menuMusic, .tools button) {
+[data-touch] :is(.menu-tools button, .tools button) {
   width: 44px;
 }
 .fullscreen {
@@ -1642,14 +1804,6 @@ dialog[data-view='skirmish'] .actions {
 }
 .fullscreen[data-active] {
   color: var(--gold);
-}
-#menuFullscreen {
-  position: absolute;
-  right: calc(clamp(16px, 3vw, 64px) + 146px);
-  top: clamp(16px, 4vh, 48px);
-  width: 44px;
-  height: 44px;
-  background: #0c1728ed;
 }
 #menuFullscreen:active {
   border-color: var(--gold);
@@ -1721,10 +1875,29 @@ dialog[data-view='skirmish'] .actions {
 }
 
 @media (max-height: 535px) {
-  [data-touch] #menu { padding-block: 16px; }
-  [data-touch] #menu .brief { max-width: 60vw; }
-  [data-touch] #menu h1 { font-size: min(8vw, 16vh); }
-  [data-touch] #menu footer { display: none; }
+  #menu h1 { font-size: min(8vw, 14vh); }
+  #pitch { font-size: 15px; margin-bottom: 1em; }
+  .quick { margin-top: 0.5em; }
+}
+@media (max-height: 535px), (max-width: 600px) {
+  #menu, [data-touch] #menu {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
+    overflow-y: auto;
+    padding-block: 24px;
+  }
+  .brief, footer { flex: none; }
+  footer { position: static; margin-top: 12px; }
+  #status:not(:empty) { position: static; max-width: 100%; }
+}
+@media (max-width: 600px) {
+  #menu, [data-touch] #menu { padding-block: 78px 20px; }
+  #pitch { font-size: 15px; margin-bottom: 1em; }
+  .quick { margin-top: 0.5em; }
+  .quick button { padding-inline: 0.4em; font-size: 14px; }
+  #guide { margin-left: 0; }
+  footer { font-size: 10px; }
 }
 @media (max-width: 1320px) {
   [data-touch] #hud { --tools-height: 102px; }

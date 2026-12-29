@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <base href="./v0.2.0-9480bfef6f/" />
-    <meta name="build" content="v0.2.0-9480bfef6f" />
+    <base href="./v0.2.0-32cde4c52a/" />
+    <meta name="build" content="v0.2.0-32cde4c52a" />
     <title>Sector 7 · Copper Rift</title>
+    <link rel="preload" href="cover.png" as="image" fetchpriority="high" />
     <meta name="description" content="Sector 7 is a 3D real-time strategy game made with Astra 6.3 in Codex. Command robots, capture factories and take over tanks in your browser with WebGPU." />
     <link
       rel="icon"
@@ -65,6 +66,9 @@
       <div id="orders"></div>
     </div>
     <main id="menu" hidden>
+      <div id="menuScene" aria-hidden="true">
+        <video muted loop playsinline disablepictureinpicture preload="auto"></video>
+      </div>
       <div class="brief">
         <div class="kicker"><span class="bars"></span><span id="operation"></span></div>
         <h1><span data-text="game"></span> <span>7</span></h1>
@@ -84,13 +88,16 @@
         </div>
         <div id="status" role="status"></div>
       </div>
-      <button id="menuFullscreen" class="fullscreen" type="button" hidden>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
-          <path />
-        </svg>
-      </button>
-      <button id="menuMusic" class="music">♫</button>
-      <label class="languages"><span aria-hidden="true"></span><select></select></label>
+      <div class="menu-tools">
+        <button id="menuMotion" type="button" aria-pressed="true" hidden></button>
+        <button id="menuFullscreen" class="fullscreen" type="button" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+            <path />
+          </svg>
+        </button>
+        <button id="menuMusic" class="music">♫</button>
+        <label class="languages"><span aria-hidden="true"></span><select></select></label>
+      </div>
       <footer>
         <span><span data-text="solo"></span> &nbsp; <b>●</b> &nbsp; <span data-text="opponent"></span></span>
         <span><span data-text="madeWith">Made with</span> <strong>Astra 6.3</strong> <span data-text="inCodex">in Codex</span></span>
