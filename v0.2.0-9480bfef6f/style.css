@@ -101,7 +101,7 @@ button:disabled {
 }
 .brief {
   position: relative;
-  max-width: 43vw;
+  max-width: 46vw;
   padding-bottom: 2vh;
 }
 .languages {
@@ -302,11 +302,18 @@ p {
 footer {
   position: absolute;
   bottom: 5.3%;
-  font-size: 11px;
+  font-size: clamp(11px, 0.93vw, 15px);
+  letter-spacing: 0.115em;
   color: #c1cddd;
-  gap: 0.3em;
+  text-shadow: 0 1px 3px #041125, 0 0 6px #041125;
+  gap: 1.3em;
 }
-footer b {
+footer > span + span {
+  padding-left: 1.3em;
+  border-left: 1px solid #ffffff61;
+}
+footer b,
+footer strong {
   color: var(--gold);
 }
 dialog {
@@ -320,6 +327,25 @@ dialog {
 }
 dialog[data-view='guide'] {
   width: min(896px, 94vw);
+}
+#trailer {
+  padding: 0;
+  width: min(94vw, 1280px, (100dvh - 82px) * 16 / 9);
+}
+#trailer form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px 6px 18px;
+}
+#trailer h2 {
+  font-size: 20px;
+}
+#trailer video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
 }
 dialog::backdrop {
   background: #06101e91;
@@ -393,10 +419,12 @@ dd {
     margin-bottom: 6px;
   }
 }
-@media (max-aspect-ratio: 6/5) {
+@media (max-aspect-ratio: 6/5), (max-width: 900px) {
   #menu {
-    background-image: linear-gradient(90deg, #081224d6, #08122499 42%, transparent 92%), url(cover.png);
+    background-image: linear-gradient(90deg, #081224d6, #08122499 47%, #08122426 92%), url(cover.png);
   }
+}
+@media (max-aspect-ratio: 6/5) {
   .brief {
     max-width: 64vw;
   }
@@ -946,8 +974,52 @@ kbd {
 
 /* Campaign menu and battle controls */
 #pitch {
-  margin-bottom: 1.5em;
+  max-width: 26em;
+  margin-bottom: 1.7em;
   text-shadow: 0 2px 5px #041125;
+}
+.choices {
+  display: flex;
+  gap: 1.8vw;
+}
+#watch {
+  position: relative;
+  flex: none;
+  width: max(160px, 15.6vw);
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  overflow: hidden;
+  padding: 0;
+  border-color: #adcce48a;
+  background: #142132;
+  box-shadow: 0 6px 18px #04112766;
+}
+#watch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#watch > span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  padding: 18% 6% 5%;
+  gap: 0.5em;
+  background: linear-gradient(transparent, #081324e8 87%);
+  font: 800 max(12px, 0.98vw) Exo, sans-serif;
+}
+#watch > span::before {
+  content: '';
+  border: solid transparent;
+  border-width: 0.4em 0 0.4em 0.63em;
+  border-left-color: var(--gold);
+}
+#watch b {
+  margin-left: auto;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
 }
 #campaign {
   display: inline-flex;
@@ -967,6 +1039,7 @@ kbd {
 .quick {
   margin-top: 1em;
   display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 #start {
@@ -1234,6 +1307,14 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
     max-width: 45vw;
   }
 }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .brief {
+    max-width: max(54vw, 470px);
+  }
+  .quick button {
+    padding-inline: 0.6em;
+  }
+}
 @media (max-width: 760px) {
   #hud:has(#objective:not([hidden])) :is(#stats, #perf) {
     top: calc(var(--top) + 98px);
@@ -1251,6 +1332,15 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
   .brief {
     max-width: 85vw;
   }
+  footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+  footer > span + span {
+    padding-left: 0;
+    border: none;
+  }
   .quick {
     flex-wrap: wrap;
   }
@@ -1258,6 +1348,17 @@ dialog:is([data-view='intro'], [data-view='result']) .dialog-heading {
     max-width: 85vw;
     margin-top: 10px;
     font-size: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .choices {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  #watch {
+    align-self: flex-start;
+    width: min(65vw, 33vh, 240px);
   }
 }
 @media (max-width: 620px) {
@@ -1599,4 +1700,219 @@ dialog[data-view='skirmish'] .actions {
   #battleMaps button { display: flex; flex-direction: column; align-items: start; padding-left: 10px; }
   dialog[data-view='skirmish'] #caption::before { display: none; }
   dialog[data-view='skirmish'] .primary { padding-inline: 12px; }
+}
+
+/* Reserve field gestures even on the first touch of a hybrid device.
+   Menus, dialogs and unit lists keep their native scrolling. */
+#field, #radar {
+  touch-action: none;
+}
+:root[data-touch] {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+[data-touch] :is(button, select) {
+  touch-action: manipulation;
+}
+[data-touch] :is(dialog, .members, #reports, #orders) {
+  overscroll-behavior: contain;
+}
+[data-touch] dialog:is([data-view='intro'], [data-view='result']) {
+  min-height: min(calc(var(--art) + 5px), calc(100dvh - 36px));
+}
+[data-touch] #menu {
+  overflow-y: auto;
+  align-items: safe center;
+  padding-block: 76px 52px;
+}
+[data-touch] #status:not(:empty) {
+  position: static;
+  max-width: 100%;
+}
+[data-touch] :is(.languages, #menuMusic, .tools button) {
+  height: 44px;
+}
+[data-touch] :is(#menuMusic, .tools button) {
+  width: 44px;
+}
+.fullscreen {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.fullscreen[data-active] {
+  color: var(--gold);
+}
+#menuFullscreen {
+  position: absolute;
+  right: calc(clamp(16px, 3vw, 64px) + 146px);
+  top: clamp(16px, 4vh, 48px);
+  width: 44px;
+  height: 44px;
+  background: #0c1728ed;
+}
+#menuFullscreen:active {
+  border-color: var(--gold);
+}
+[data-touch] :is(.actions button, #battleLevels button, .dispatch button, #tray button) {
+  min-height: 44px;
+}
+[data-touch] #hud {
+  --tools-height: 54px;
+  --orders-bottom: var(--bottom);
+}
+[data-touch] .tools { top: var(--top); }
+[data-touch] #orders:not(:empty) {
+  padding: 5px;
+  gap: 4px;
+  bottom: var(--orders-bottom);
+  max-height: calc(100% - var(--orders-bottom) - var(--top) - var(--tools-height) - 8px);
+  overflow-y: auto;
+}
+[data-touch] #orders button {
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  width: 144px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+[data-touch] #orders kbd {
+  display: none;
+}
+[data-touch] #orders [aria-pressed='true'] {
+  color: #101d29;
+  background: var(--gold);
+}
+[data-touch] #tray {
+  padding-block: 6px;
+}
+[data-touch] #tray p {
+  line-height: 1.25;
+}
+[data-touch] #tray:not(:has(.members)) p {
+  max-width: 36em;
+}
+[data-touch] #tray > div:first-child {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+[data-touch] #tray:has(.members) > div:first-child {
+  max-width: min(52%, 272px);
+}
+[data-touch] #tray h3 {
+  white-space: normal;
+}
+[data-touch] #tray .members button {
+  min-width: 64px;
+  font-size: max(11px, 0.85em);
+}
+[data-touch] #hud #reports {
+  top: calc(var(--top) + max(106px, var(--tools-height) + 8px));
+  max-width: min(410px, 45vw);
+  max-height: 26vh;
+}
+[data-touch] #hud:has(#orders:not(:empty)) #reports {
+  left: var(--gap);
+  right: auto;
+  justify-items: start;
+}
+
+@media (max-height: 535px) {
+  #menu h1 { font-size: min(8vw, 14vh); }
+  #pitch { font-size: 15px; margin-bottom: 1em; }
+  .quick { margin-top: 0.5em; }
+}
+@media (max-height: 535px), (max-width: 600px) {
+  #menu, [data-touch] #menu {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: safe center;
+    overflow-y: auto;
+    padding-block: 24px;
+  }
+  .brief, footer { flex: none; }
+  footer { position: static; margin-top: 12px; }
+  #status:not(:empty) { position: static; max-width: 100%; }
+}
+@media (max-width: 600px) {
+  #menu, [data-touch] #menu { padding-block: 78px 20px; }
+  #pitch { font-size: 15px; margin-bottom: 1em; }
+  .quick { margin-top: 0.5em; }
+  .quick button { padding-inline: 0.4em; font-size: 14px; }
+  #guide { margin-left: 0; }
+  footer { font-size: 10px; }
+}
+@media (max-width: 1320px) {
+  [data-touch] #hud { --tools-height: 102px; }
+  [data-touch] .tools {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+  }
+}
+@media (max-width: 860px) {
+  [data-touch] #hud { --orders-bottom: calc(var(--tray) + 16px); }
+  [data-touch] :is(header, #objective) {
+    left: min(50%, calc(100vw - 400px));
+  }
+  [data-touch] #objective {
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100vw - 236px);
+  }
+}
+@media (max-width: 760px) {
+  [data-touch] :is(header, #objective) {
+    left: var(--gap);
+    transform: none;
+  }
+}
+@media (max-width: 580px) {
+  [data-touch] #hud {
+    --tools-height: 157px;
+    --map: 132px;
+  }
+  [data-touch] :is(header, #objective) {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
+  }
+  [data-touch] .tools {
+    top: calc(var(--top) + 102px);
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+  }
+  [data-touch] .tools button { width: min(44px, 12vw); }
+  [data-touch] #counts { flex-wrap: wrap; gap: 0; }
+  [data-touch] #tray h3 { overflow-wrap: anywhere; }
+}
+/* A short landscape window has room for two columns beside the tray. */
+@media (min-width: 740px) and (max-height: 490px) {
+  [data-touch] #hud {
+    --tools-height: 54px;
+    --orders-bottom: var(--bottom);
+  }
+  [data-touch] .tools {
+    display: flex;
+    flex-direction: row;
+  }
+  [data-touch] :is(header, #objective) {
+    left: var(--gap);
+    transform: none;
+  }
+  [data-touch] #tray {
+    max-width: calc(100vw - var(--map) - 278px);
+  }
+  [data-touch] #orders:has(button:nth-child(3)) {
+    grid-template-columns: repeat(2, 112px);
+  }
+  [data-touch] #orders:has(button:nth-child(3)) button {
+    width: 100%;
+    padding: 4px;
+    font-size: 13px;
+  }
 }

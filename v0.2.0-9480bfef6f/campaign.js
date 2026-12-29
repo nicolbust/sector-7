@@ -56,7 +56,7 @@ function updatePlanAction() {
 export function frameDeployment(camera, { map, campaign }) {
   const points = map.squads.filter((s) => s.team === 1).map((s) => s.pos);
   for (const s of map.sectors)
-    if (campaign.targets.includes(s.id) || (s.owner === 1 && s.exit)) points.push(s.point);
+    if (campaign?.targets.includes(s.id) || (s.owner === 1 && s.exit)) points.push(s.point);
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   // Factory roofs and their production timers extend above the flag.
   const l = Math.min(...xs), r = Math.max(...xs), top = Math.min(...ys) - 8, bottom = Math.max(...ys);
